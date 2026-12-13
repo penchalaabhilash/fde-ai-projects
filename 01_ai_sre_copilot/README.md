@@ -1,29 +1,80 @@
 # AI SRE Copilot
 
-## Overview
-This project aims to build an AI assistant that helps SRE teams:
+Takes an incident's logs and metrics and returns an evidence-backed root cause analysis (RCA) with severity, risk tier and a recommended action. The goal is to cut Mean Time to Resolution (MTTR) by doing the first investigation pass automatically.
 
-- Analyze logs
-- Detect anomalies
-- Suggest fixes
+**Status: MVP.** One scenario, simulated data, runs end to end. See [Limitations](#limitations) before judging it.
 
-## Tech Stack
-- Python
-- OpenAI / LLM APIs
-- CLI / Backend
+## Example output
 
-## Features (Planned)
-- Log parser
-- Error summarizer
-- Incident assistant
+```text
+INCIDENT: checkout-api failure
+SEVERITY: SEV-1
+ROOT CAUSE: DB connection pool exhaustion
+CONFIDENCE: 95%
 
-## Objective
+Evidence:
+- Connection timeout rate increased
+- DB connections reached threshold
+- Latency increased 4.21x
+- Similar historical incident found
 
-This project builds an AI-powered SRE Copilot that:
+Recommended action:
+Validate connection pool saturation
 
-- Analyzes logs and alerts
-- Summarizes incidents
-- Suggests possible root causes
-- Recommends actions
+Risk: MEDIUM
+Automation: Human approval required
+```
 
-Unlike traditional monitoring tools, this focuses on reducing Mean Time to Resolution (MTTR).
+## How it works
+
+```text
+logs + metrics -> Analyzer -> LLM reasoning -> Decision rules -> RCA report
+                  (code)      (or mock)        (code)
+```
+
+- **Analyzer** (`app/core/analyzer.py`): plain code that turns raw logs and metrics into evidence signals (error ratio, DB connection saturation, latency multiplier).
+- **LLM reasoning** (`app/services/llm.py`): proposes a root cause, confidence and action from the evidence. With no API key it uses a deterministic mock, so everything runs at zero cost.
+- **Decision rules** (`app/core/decision.py`): severity and risk tier come from fixed rules, never from the model. Risk maps to automation: LOW is automatic, MEDIUM needs human approval, HIGH is human only. Unknown actions default to MEDIUM.
+
+## Run it
+
+From this folder (`01_ai_sre_copilot/`):
+
+```bash
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m scripts.simulate_incident
+```
+
+Run the API:
+
+```bash
+uvicorn app.main:app --reload
+curl -X POST localhost:8000/incidents/analyze/sample
+```
+
+Interactive docs are at `http://localhost:8000/docs`. `POST /incidents/analyze` accepts your own `{service, logs, metrics}` payload.
+
+To use a real model, export `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`, default `gpt-4o-mini`). The report's `mode` field shows `llm` or `mock`. Never commit a key; `.env` is git-ignored.
+
+Docker:
+
+```bash
+docker build -t ai-sre-copilot . && docker run -p 8000:8000 ai-sre-copilot
+```
+
+## Limitations
+
+- **Mock mode is rules, not AI.** Without an API key the root cause comes from hardcoded logic.
+- **Data is simulated.** The sample logs and metrics are synthetic, not from a real system.
+- **"Similar historical incident" is a keyword match**, not retrieval. Real RAG over runbooks is not built yet.
+- **Recommendations only.** Nothing executes remediation.
+- **No tests or CI yet.**
+
+## Roadmap
+
+- [ ] Unit tests for analyzer and risk rules, plus GitHub Actions
+- [ ] RAG over markdown runbooks
+- [ ] Real input adapter (Prometheus, Loki or Cloud Logging)
+- [ ] More incident scenarios
+- [ ] Real LLM run captured in the README
