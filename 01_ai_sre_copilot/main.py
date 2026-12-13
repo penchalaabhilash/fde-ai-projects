@@ -1,8 +1,4 @@
-def analyze_log(log: str):
-    if "error" in log.lower():
-        return "⚠️ Issue detected"
-    return "✅ No issues"
+import uvicorn
 
 if __name__ == "__main__":
-    sample = "Error: database connection failed"
-    print(analyze_log(sample))
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

@@ -80,10 +80,15 @@ This repo demonstrates:
 
 ## 🚀 Roadmap
 
-- [ ] Project 1: AI SRE Copilot (MVP)
-- [ ] Add API endpoints
-- [ ] Integrate LLM reasoning
-- [ ] Dockerize application
+Status: **Project 1 MVP is in place; everything else is planned.** See [01_ai_sre_copilot](01_ai_sre_copilot/README.md) for what is real and what is not.
+
+- [x] Project 1: AI SRE Copilot (MVP): API, CLI simulator, rule-based evidence, LLM step with mock fallback
+- [x] Add API endpoints
+- [x] Integrate LLM reasoning (OpenAI, optional; mock mode by default)
+- [x] Dockerfile
+- [ ] Tests and CI
+- [ ] RAG over runbooks
+- [ ] Real data sources (Prometheus, Loki, Cloud Logging)
 - [ ] Deploy to cloud
 
 ---

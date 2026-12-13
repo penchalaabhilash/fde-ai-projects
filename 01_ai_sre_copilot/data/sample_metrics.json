@@ -1,0 +1,10 @@
+[
+  {"name": "latency_ms", "value": 120, "timestamp": "2026-09-11T10:00:00Z"},
+  {"name": "latency_ms", "value": 180, "timestamp": "2026-09-11T10:00:10Z"},
+  {"name": "latency_ms", "value": 340, "timestamp": "2026-09-11T10:00:20Z"},
+  {"name": "latency_ms", "value": 505, "timestamp": "2026-09-11T10:00:30Z"},
+  {"name": "db_connections", "value": 0.62, "timestamp": "2026-09-11T10:00:00Z"},
+  {"name": "db_connections", "value": 0.81, "timestamp": "2026-09-11T10:00:10Z"},
+  {"name": "db_connections", "value": 0.95, "timestamp": "2026-09-11T10:00:20Z"},
+  {"name": "db_connections", "value": 0.98, "timestamp": "2026-09-11T10:00:30Z"}
+]
