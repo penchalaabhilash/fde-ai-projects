@@ -1,4 +1,4 @@
-from app.core.analyzer import analyze
+from app.core.analyzer import analyze, runbook_hits
 from app.core.decision import classify_risk, classify_severity
 from app.models.incident import IncidentContext, RCAResult
 from app.services.llm import synthesize_root_cause
@@ -7,7 +7,10 @@ from app.services.llm import synthesize_root_cause
 def investigate(context: IncidentContext) -> RCAResult:
     """Evidence extraction -> root-cause reasoning (LLM or mock) -> severity and risk rules."""
     signals, evidence = analyze(context)
-    reasoning = synthesize_root_cause(context.service, signals, evidence)
+    hits = runbook_hits(context)
+    reasoning = synthesize_root_cause(
+        context.service, signals, evidence, runbook_context=[hit.chunk.text for hit in hits]
+    )
 
     severity = classify_severity(signals)
     risk, automation = classify_risk(reasoning["recommended_action"])
@@ -22,4 +25,5 @@ def investigate(context: IncidentContext) -> RCAResult:
         risk=risk,
         automation=automation,
         mode=reasoning["mode"],
+        sources=[hit.chunk.source for hit in hits],
     )

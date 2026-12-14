@@ -87,7 +87,7 @@ Status: **Project 1 MVP is in place; everything else is planned.** See [01_ai_sr
 - [x] Integrate LLM reasoning (OpenAI, optional; mock mode by default)
 - [x] Dockerfile
 - [x] Tests and CI
-- [ ] RAG over runbooks
+- [x] RAG over runbooks (BM25 keyword retrieval)
 - [ ] Real data sources (Prometheus, Loki, Cloud Logging)
 - [ ] Deploy to cloud
 

@@ -1,12 +1,8 @@
 from typing import List, Optional, Tuple
 
+from app.core.retrieval import Hit, retrieve, top_runbook
 from app.models.incident import IncidentContext
 from app.utils.parser import error_log_ratio, latency_multiplier, metric_series
-
-# Keyword stub standing in for a real historical-incident index (RAG is a later milestone).
-KNOWN_INCIDENTS = {
-    "db connection pool exhaustion": ["db_connections", "connection pool", "pool exhausted"],
-}
 
 DB_CONNECTIONS_METRIC = "db_connections"
 DB_CONNECTIONS_THRESHOLD = 0.9  # fraction of configured pool size
@@ -14,12 +10,15 @@ ERROR_RATIO_THRESHOLD = 0.3
 LATENCY_MULTIPLIER_THRESHOLD = 2.0
 
 
+def runbook_hits(context: IncidentContext, k: int = 3) -> List[Hit]:
+    """Runbook chunks most relevant to the incident's log messages."""
+    query = " ".join(dict.fromkeys(log.message for log in context.logs))
+    return retrieve(query, k=k)
+
+
 def find_similar_incident(context: IncidentContext) -> Optional[str]:
-    haystack = " ".join(log.message.lower() for log in context.logs)
-    for name, keywords in KNOWN_INCIDENTS.items():
-        if any(keyword in haystack for keyword in keywords):
-            return name
-    return None
+    """Title of the best-matching runbook, or None when nothing clears the relevance cutoff."""
+    return top_runbook(runbook_hits(context)) or None
 
 
 def analyze(context: IncidentContext) -> Tuple[dict, List[str]]:
@@ -42,7 +41,7 @@ def analyze(context: IncidentContext) -> Tuple[dict, List[str]]:
 
     similar = find_similar_incident(context)
     if similar:
-        evidence.append("Similar historical incident found")
+        evidence.append(f"Matched runbook: {similar}")
 
     signals = {
         "error_ratio": round(err_ratio, 2),
