@@ -1,4 +1,4 @@
-from app.core.analyzer import analyze, runbook_hits
+from app.core.analyzer import analyze, has_anomaly, runbook_hits
 from app.core.decision import classify_risk, classify_severity
 from app.core.retrieval import runbook_plan
 from app.models.incident import IncidentContext, RCAResult
@@ -8,7 +8,7 @@ from app.services.llm import synthesize_root_cause
 def investigate(context: IncidentContext) -> RCAResult:
     """Evidence extraction -> root-cause reasoning (LLM or mock) -> severity and risk rules."""
     signals, evidence = analyze(context)
-    hits = runbook_hits(context)
+    hits = runbook_hits(context) if has_anomaly(signals) else []
     reasoning = synthesize_root_cause(
         context.service,
         signals,

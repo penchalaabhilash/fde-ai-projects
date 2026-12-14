@@ -1,6 +1,7 @@
 import pytest
 
 from app.core.analyzer import (
+    has_anomaly,
     DB_CONNECTIONS_THRESHOLD,
     ERROR_RATIO_THRESHOLD,
     LATENCY_MULTIPLIER_THRESHOLD,
@@ -86,3 +87,30 @@ def test_find_similar_incident_matches_runbook_case_insensitively():
 
 def test_find_similar_incident_none_when_nothing_relevant():
     assert find_similar_incident(ctx(logs=[("INFO", "healthy")])) is None
+
+
+@pytest.mark.parametrize(
+    "signals, expected",
+    [
+        ({}, False),
+        ({"timeout_rate_increased": True}, True),
+        ({"connections_at_threshold": True}, True),
+        ({"latency_multiplier": 2.0}, True),
+        ({"latency_multiplier": 1.99}, False),
+    ],
+)
+def test_has_anomaly(signals, expected):
+    assert has_anomaly(signals) is expected
+
+
+def test_healthy_logs_do_not_match_a_runbook_even_with_symptom_words():
+    # "slow query" and "cache hit" overlap runbook vocabulary but no anomaly signal fired.
+    signals, evidence = analyze(
+        ctx(
+            logs=[("INFO", "cache hit"), ("INFO", "request ok"), ("WARN", "slow query 120ms"), ("INFO", "request ok")] + [("INFO", "ok")] * 4,
+            metrics=make_metrics("latency_ms", [100, 120]),
+        )
+    )
+    assert signals["anomaly"] is False
+    assert signals["similar_incident"] is None
+    assert evidence == []

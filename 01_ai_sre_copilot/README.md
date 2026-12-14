@@ -78,6 +78,18 @@ python -m pytest -q
 
 Tests run in mock mode with no API key and no network. CI (`.github/workflows/ci.yml`) runs them on Python 3.11 and 3.12 and builds the Docker image on every pull request.
 
+## Evaluation
+
+```bash
+python -m eval.run                          # score mock mode on 21 labelled incidents
+python -m eval.run --write-results eval/RESULTS.md
+python -m eval.run --mode live              # same cases against the real model (needs OPENAI_API_KEY)
+```
+
+`eval/cases.json` holds 21 synthetic incidents across pool, OOM, deploy, cache and upstream failures, plus healthy services, paraphrased wording and prompt-injection logs. Latest results are in [`eval/RESULTS.md`](eval/RESULTS.md). CI fails if accuracy drops below `eval/thresholds.json` or any risk is rated lower than expected.
+
+The labels are written by the project author for synthetic data. They catch regressions and show failure modes. They do not measure accuracy on real incidents.
+
 ## Limitations
 
 - **Mock mode is rules, not AI.** Without an API key the root cause comes from hardcoded logic.
@@ -86,6 +98,7 @@ Tests run in mock mode with no API key and no network. CI (`.github/workflows/ci
 - **Runbooks are examples written for this project**, not a real team's procedures.
 - **Mock mode copies the runbook.** Outside the pool-exhaustion rule, the mock reports the best-matching runbook's title and its first listed mitigation, with confidence tied to the retrieval score. That keeps it consistent with the cited source, but it is lookup, not reasoning. Only live mode reasons over the excerpts.
 - **Recommendations only.** Nothing executes remediation.
+- **Known eval misses:** a Redis timeout incident is matched to the pool runbook (lexical retrieval), and severity rules ignore user impact, so a full deploy outage rates SEV-2 instead of SEV-1.
 - **Tests cover mock mode and a stubbed OpenAI client.** A real OpenAI call has not been run yet.
 
 ## Roadmap

@@ -10,6 +10,16 @@ ERROR_RATIO_THRESHOLD = 0.3
 LATENCY_MULTIPLIER_THRESHOLD = 2.0
 
 
+def has_anomaly(signals: dict) -> bool:
+    """True when at least one evidence signal fired. Runbooks are only consulted then, so a
+    healthy service (or a log line crafted to look like a symptom) never selects a remediation."""
+    return bool(
+        signals.get("timeout_rate_increased")
+        or signals.get("connections_at_threshold")
+        or signals.get("latency_multiplier", 1) >= LATENCY_MULTIPLIER_THRESHOLD
+    )
+
+
 def runbook_hits(context: IncidentContext, k: int = 3) -> List[Hit]:
     """Runbook chunks most relevant to the incident's log messages."""
     query = " ".join(dict.fromkeys(log.message for log in context.logs))
@@ -39,7 +49,12 @@ def analyze(context: IncidentContext) -> Tuple[dict, List[str]]:
     if lat_multiplier >= LATENCY_MULTIPLIER_THRESHOLD:
         evidence.append(f"Latency increased {lat_multiplier}x")
 
-    similar = find_similar_incident(context)
+    anomaly = (
+        timeout_rate_increased
+        or connections_at_threshold
+        or lat_multiplier >= LATENCY_MULTIPLIER_THRESHOLD
+    )
+    similar = find_similar_incident(context) if anomaly else None
     if similar:
         evidence.append(f"Matched runbook: {similar}")
 
@@ -49,5 +64,6 @@ def analyze(context: IncidentContext) -> Tuple[dict, List[str]]:
         "connections_at_threshold": connections_at_threshold,
         "latency_multiplier": lat_multiplier,
         "similar_incident": similar,
+        "anomaly": bool(anomaly),
     }
     return signals, evidence
