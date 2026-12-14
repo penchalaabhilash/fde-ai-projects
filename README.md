@@ -86,7 +86,7 @@ Status: **Project 1 MVP is in place; everything else is planned.** See [01_ai_sr
 - [x] Add API endpoints
 - [x] Integrate LLM reasoning (OpenAI, optional; mock mode by default)
 - [x] Dockerfile
-- [ ] Tests and CI
+- [x] Tests and CI
 - [ ] RAG over runbooks
 - [ ] Real data sources (Prometheus, Loki, Cloud Logging)
 - [ ] Deploy to cloud
