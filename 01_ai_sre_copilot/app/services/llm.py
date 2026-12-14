@@ -12,8 +12,12 @@ SYSTEM_PROMPT = (
 )
 
 
-def _mock_reasoning(signals: dict) -> dict:
-    """Deterministic stand-in for the LLM, used when no API key is configured."""
+def _mock_reasoning(signals: dict, runbook_plan: Optional[dict] = None) -> dict:
+    """Deterministic stand-in for the LLM, used when no API key is configured.
+
+    Order: the pool-exhaustion rule, then the best-matching runbook (so the answer agrees
+    with the cited source), then the generic timeout rule, then "insufficient evidence".
+    """
     if signals.get("connections_at_threshold") and signals.get("timeout_rate_increased"):
         confidence = 70 + min(20, int(signals.get("latency_multiplier", 1) * 5))
         confidence += 5 if signals.get("similar_incident") else 0
@@ -21,6 +25,12 @@ def _mock_reasoning(signals: dict) -> dict:
             "root_cause": "DB connection pool exhaustion",
             "confidence": min(confidence, 97),
             "recommended_action": "Validate connection pool saturation",
+        }
+    if runbook_plan:
+        return {
+            "root_cause": runbook_plan["title"],
+            "confidence": min(80, 50 + int(runbook_plan["score"])),
+            "recommended_action": runbook_plan["action"],
         }
     if signals.get("timeout_rate_increased"):
         return {
@@ -36,7 +46,11 @@ def _mock_reasoning(signals: dict) -> dict:
 
 
 def synthesize_root_cause(
-    service: str, signals: dict, evidence: List[str], runbook_context: Optional[List[str]] = None
+    service: str,
+    signals: dict,
+    evidence: List[str],
+    runbook_context: Optional[List[str]] = None,
+    runbook_plan: Optional[dict] = None,
 ) -> dict:
     """Returns {root_cause, confidence, recommended_action, mode}.
 
@@ -45,7 +59,7 @@ def synthesize_root_cause(
     """
     api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
-        result = _mock_reasoning(signals)
+        result = _mock_reasoning(signals, runbook_plan)
         result["mode"] = "mock"
         return result
 

@@ -1,5 +1,6 @@
 from app.core.analyzer import analyze, runbook_hits
 from app.core.decision import classify_risk, classify_severity
+from app.core.retrieval import runbook_plan
 from app.models.incident import IncidentContext, RCAResult
 from app.services.llm import synthesize_root_cause
 
@@ -9,7 +10,11 @@ def investigate(context: IncidentContext) -> RCAResult:
     signals, evidence = analyze(context)
     hits = runbook_hits(context)
     reasoning = synthesize_root_cause(
-        context.service, signals, evidence, runbook_context=[hit.chunk.text for hit in hits]
+        context.service,
+        signals,
+        evidence,
+        runbook_context=[hit.chunk.text for hit in hits],
+        runbook_plan=runbook_plan(hits),
     )
 
     severity = classify_severity(signals)

@@ -84,7 +84,7 @@ Tests run in mock mode with no API key and no network. CI (`.github/workflows/ci
 - **Data is simulated.** The sample logs and metrics are synthetic, not from a real system.
 - **Retrieval is keyword-based (BM25), not embeddings.** It matches shared words, so a log that describes the same failure in different words can miss. The relevance cutoff (`MIN_SCORE` in `retrieval.py`) is tuned on the 5 bundled runbooks and would need retuning for a much larger or smaller set.
 - **Runbooks are examples written for this project**, not a real team's procedures.
-- **In mock mode retrieval only adds citations.** The mock's root cause comes from its own rules, so the cited runbook and the stated root cause can disagree (an out-of-memory incident retrieves the OOM runbook but the mock still says "upstream timeouts"). Only live mode uses the excerpts to reason.
+- **Mock mode copies the runbook.** Outside the pool-exhaustion rule, the mock reports the best-matching runbook's title and its first listed mitigation, with confidence tied to the retrieval score. That keeps it consistent with the cited source, but it is lookup, not reasoning. Only live mode reasons over the excerpts.
 - **Recommendations only.** Nothing executes remediation.
 - **Tests cover mock mode and a stubbed OpenAI client.** A real OpenAI call has not been run yet.
 
