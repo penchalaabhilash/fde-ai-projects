@@ -26,11 +26,11 @@ def test_sample_incident_triggers_every_signal(sample_context):
     assert signals["timeout_rate_increased"] is True
     assert signals["connections_at_threshold"] is True
     assert signals["latency_multiplier"] == 4.21
-    assert signals["similar_incident"] == "db connection pool exhaustion"
+    assert signals["similar_incident"] == "DB connection pool exhaustion"
     assert "Connection timeout rate increased" in evidence
     assert "DB connections reached threshold" in evidence
     assert "Latency increased 4.21x" in evidence
-    assert "Similar historical incident found" in evidence
+    assert "Matched runbook: DB connection pool exhaustion" in evidence
 
 
 def test_healthy_service_produces_no_evidence():
@@ -79,10 +79,10 @@ def test_no_db_metric_means_not_at_threshold():
     assert signals["connections_at_threshold"] is False
 
 
-def test_find_similar_incident_matches_keyword_case_insensitively():
-    context = ctx(logs=[("ERROR", "DB Connection Pool exhausted")])
-    assert find_similar_incident(context) == "db connection pool exhaustion"
+def test_find_similar_incident_matches_runbook_case_insensitively():
+    context = ctx(logs=[("ERROR", "DB Connection Pool exhausted, connection timeout waiting for db pool")])
+    assert find_similar_incident(context) == "DB connection pool exhaustion"
 
 
-def test_find_similar_incident_none_when_no_keyword():
+def test_find_similar_incident_none_when_nothing_relevant():
     assert find_similar_incident(ctx(logs=[("INFO", "healthy")])) is None

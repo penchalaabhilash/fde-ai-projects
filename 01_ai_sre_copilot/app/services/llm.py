@@ -1,12 +1,14 @@
 import json
 import os
-from typing import List
+from typing import List, Optional
 
 SYSTEM_PROMPT = (
     "You are an SRE root-cause-analysis assistant. Given a service name and observed "
     "evidence signals, respond with strict JSON only, matching this shape: "
     '{"root_cause": string, "confidence": integer 0-100, "recommended_action": string}. '
-    "Base the root cause only on the evidence given. Do not invent evidence."
+    "Base the root cause only on the evidence given. Do not invent evidence. "
+    "Runbook excerpts may be supplied as reference: use them only where they match the evidence, "
+    "and prefer actions the runbook lists."
 )
 
 
@@ -33,7 +35,9 @@ def _mock_reasoning(signals: dict) -> dict:
     }
 
 
-def synthesize_root_cause(service: str, signals: dict, evidence: List[str]) -> dict:
+def synthesize_root_cause(
+    service: str, signals: dict, evidence: List[str], runbook_context: Optional[List[str]] = None
+) -> dict:
     """Returns {root_cause, confidence, recommended_action, mode}.
 
     Calls OpenAI when OPENAI_API_KEY is set, otherwise uses deterministic mock reasoning
@@ -47,6 +51,8 @@ def synthesize_root_cause(service: str, signals: dict, evidence: List[str]) -> d
 
     from openai import OpenAI  # lazy import: only needed in live mode
 
+    runbook_text = "\n---\n".join(runbook_context) if runbook_context else "none"
+
     client = OpenAI(api_key=api_key)
     response = client.chat.completions.create(
         model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
@@ -55,7 +61,10 @@ def synthesize_root_cause(service: str, signals: dict, evidence: List[str]) -> d
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": f"Service: {service}\nSignals: {json.dumps(signals)}\nEvidence: {evidence}",
+                "content": (
+                    f"Service: {service}\nSignals: {json.dumps(signals)}\nEvidence: {evidence}\n"
+                    f"Runbook excerpts:\n{runbook_text}"
+                ),
             },
         ],
     )

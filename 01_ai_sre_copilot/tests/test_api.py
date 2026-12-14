@@ -20,6 +20,7 @@ def test_analyze_sample_endpoint():
     assert body["severity"] == "SEV-1"
     assert body["root_cause"] == "DB connection pool exhaustion"
     assert body["mode"] == "mock"
+    assert body["sources"][0].startswith("db_connection_pool_exhaustion.md#")
 
 
 def test_analyze_endpoint_with_payload():

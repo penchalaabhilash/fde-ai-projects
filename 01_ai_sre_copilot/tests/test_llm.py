@@ -68,6 +68,25 @@ def test_live_mode_used_when_key_present(monkeypatch):
     assert captured["response_format"] == {"type": "json_object"}
 
 
+def test_live_mode_includes_runbook_excerpts_in_prompt(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    captured = _install_fake_openai(
+        monkeypatch, {"root_cause": "x", "confidence": 50, "recommended_action": "y"}
+    )
+    synthesize_root_cause("svc", {}, [], runbook_context=["Pool runbook. Mitigation. Validate pool."])
+    user_message = captured["messages"][1]["content"]
+    assert "Pool runbook. Mitigation. Validate pool." in user_message
+
+
+def test_live_mode_without_runbooks_says_none(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    captured = _install_fake_openai(
+        monkeypatch, {"root_cause": "x", "confidence": 50, "recommended_action": "y"}
+    )
+    synthesize_root_cause("svc", {}, [])
+    assert captured["messages"][1]["content"].rstrip().endswith("Runbook excerpts:\nnone")
+
+
 def test_live_mode_clamps_out_of_range_confidence(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     _install_fake_openai(monkeypatch, {"root_cause": "x", "confidence": 250, "recommended_action": "y"})

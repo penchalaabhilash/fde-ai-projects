@@ -31,6 +31,7 @@ class RCAResult(BaseModel):
     risk: str
     automation: str
     mode: str  # "llm" or "mock": which reasoning path produced this result
+    sources: List[str] = []  # runbook sections retrieved for this incident, as "file.md#Section"
 
     def as_report(self) -> str:
         evidence_lines = "\n".join(f"- {item}" for item in self.evidence)
@@ -43,4 +44,5 @@ class RCAResult(BaseModel):
             f"Recommended action:\n{self.recommended_action}\n\n"
             f"Risk: {self.risk}\n"
             f"Automation: {self.automation}"
+            + (f"\n\nRunbook sources:\n" + "\n".join(f"- {s}" for s in self.sources) if self.sources else "")
         )

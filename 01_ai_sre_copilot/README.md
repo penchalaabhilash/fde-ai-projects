@@ -16,23 +16,29 @@ Evidence:
 - Connection timeout rate increased
 - DB connections reached threshold
 - Latency increased 4.21x
-- Similar historical incident found
+- Matched runbook: DB connection pool exhaustion
 
 Recommended action:
 Validate connection pool saturation
 
 Risk: MEDIUM
 Automation: Human approval required
+
+Runbook sources:
+- db_connection_pool_exhaustion.md#Symptoms
+- db_connection_pool_exhaustion.md#Mitigation
+- db_connection_pool_exhaustion.md#Diagnosis
 ```
 
 ## How it works
 
 ```text
-logs + metrics -> Analyzer -> LLM reasoning -> Decision rules -> RCA report
-                  (code)      (or mock)        (code)
+logs + metrics -> Analyzer -> Runbook retrieval -> LLM reasoning -> Decision rules -> RCA report
+                  (code)      (BM25)              (or mock)        (code)
 ```
 
 - **Analyzer** (`app/core/analyzer.py`): plain code that turns raw logs and metrics into evidence signals (error ratio, DB connection saturation, latency multiplier).
+- **Runbook retrieval** (`app/core/retrieval.py`): ranks sections of the markdown files in `runbooks/` against the incident's log messages using BM25 keyword scoring. Matches are cited in the report and passed to the model as reference. Set `RUNBOOK_DIR` to point at your own runbooks. Add a runbook by dropping in a `.md` file with a `# Title` and `## Symptoms`, `## Diagnosis`, `## Mitigation` sections.
 - **LLM reasoning** (`app/services/llm.py`): proposes a root cause, confidence and action from the evidence. With no API key it uses a deterministic mock, so everything runs at zero cost.
 - **Decision rules** (`app/core/decision.py`): severity and risk tier come from fixed rules, never from the model. Risk maps to automation: LOW is automatic, MEDIUM needs human approval, HIGH is human only. Unknown actions default to MEDIUM.
 
@@ -76,14 +82,16 @@ Tests run in mock mode with no API key and no network. CI (`.github/workflows/ci
 
 - **Mock mode is rules, not AI.** Without an API key the root cause comes from hardcoded logic.
 - **Data is simulated.** The sample logs and metrics are synthetic, not from a real system.
-- **"Similar historical incident" is a keyword match**, not retrieval. Real RAG over runbooks is not built yet.
+- **Retrieval is keyword-based (BM25), not embeddings.** It matches shared words, so a log that describes the same failure in different words can miss. The relevance cutoff (`MIN_SCORE` in `retrieval.py`) is tuned on the 5 bundled runbooks and would need retuning for a much larger or smaller set.
+- **Runbooks are examples written for this project**, not a real team's procedures.
+- **In mock mode retrieval only adds citations.** The mock's root cause comes from its own rules, so the cited runbook and the stated root cause can disagree (an out-of-memory incident retrieves the OOM runbook but the mock still says "upstream timeouts"). Only live mode uses the excerpts to reason.
 - **Recommendations only.** Nothing executes remediation.
 - **Tests cover mock mode and a stubbed OpenAI client.** A real OpenAI call has not been run yet.
 
 ## Roadmap
 
 - [x] Unit tests for analyzer and risk rules, plus GitHub Actions
-- [ ] RAG over markdown runbooks
+- [x] RAG over markdown runbooks (BM25 keyword retrieval; embeddings are a possible upgrade)
 - [ ] Real input adapter (Prometheus, Loki or Cloud Logging)
 - [ ] More incident scenarios
 - [ ] Real LLM run captured in the README
