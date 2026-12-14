@@ -63,17 +63,26 @@ Docker:
 docker build -t ai-sre-copilot . && docker run -p 8000:8000 ai-sre-copilot
 ```
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Tests run in mock mode with no API key and no network. CI (`.github/workflows/ci.yml`) runs them on Python 3.11 and 3.12 and builds the Docker image on every pull request.
+
 ## Limitations
 
 - **Mock mode is rules, not AI.** Without an API key the root cause comes from hardcoded logic.
 - **Data is simulated.** The sample logs and metrics are synthetic, not from a real system.
 - **"Similar historical incident" is a keyword match**, not retrieval. Real RAG over runbooks is not built yet.
 - **Recommendations only.** Nothing executes remediation.
-- **No tests or CI yet.**
+- **Tests cover mock mode and a stubbed OpenAI client.** A real OpenAI call has not been run yet.
 
 ## Roadmap
 
-- [ ] Unit tests for analyzer and risk rules, plus GitHub Actions
+- [x] Unit tests for analyzer and risk rules, plus GitHub Actions
 - [ ] RAG over markdown runbooks
 - [ ] Real input adapter (Prometheus, Loki or Cloud Logging)
 - [ ] More incident scenarios
