@@ -18,7 +18,7 @@ def classify_risk(recommended_action: str) -> Tuple[str, str]:
     """
     action = recommended_action.lower()
 
-    high = ("rollback", "failover", "delete", "drop", "production db")
+    high = ("rollback", "roll back", "revert", "failover", "fail over", "delete", "drop", "production db")
     medium = ("scale", "restart deployment", "validate connection pool", "increase pool")
     low = ("restart pod", "clear cache", "restart stateless")
 

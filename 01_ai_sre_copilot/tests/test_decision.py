@@ -26,6 +26,9 @@ def test_severity_rules(signals, expected):
         "Delete the stuck queue",
         "Drop the corrupted table",
         "Patch the production DB",
+        "Roll back the deployment to the last known good version",
+        "Fail over to the secondary region",
+        "Revert the release",
     ],
 )
 def test_high_risk_actions_are_human_only(action):

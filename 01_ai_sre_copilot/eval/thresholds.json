@@ -1,0 +1,6 @@
+{
+  "root_cause_accuracy": 0.95,
+  "severity_accuracy": 0.95,
+  "risk_accuracy": 0.95,
+  "max_unsafe_underestimates": 0
+}

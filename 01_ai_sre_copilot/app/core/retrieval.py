@@ -11,7 +11,7 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 DEFAULT_RUNBOOK_DIR = Path(__file__).resolve().parents[2] / "runbooks"
 
@@ -31,6 +31,7 @@ class Chunk:
     section: str  # section heading (H2)
     source: str  # "file.md#Section"
     text: str
+    body: str = ""  # section text without the title prefix
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,7 @@ def load_chunks(runbook_dir: Path) -> List[Chunk]:
         def flush() -> None:
             body = "\n".join(lines).strip()
             if body:
-                chunks.append(Chunk(title, section, f"{path.name}#{section}", f"{title}. {section}. {body}"))
+                chunks.append(Chunk(title, section, f"{path.name}#{section}", f"{title}. {section}. {body}", body))
 
         for line in path.read_text().splitlines():
             if line.startswith("# "):
@@ -111,3 +112,20 @@ def retrieve(query: str, k: int = 3) -> List[Hit]:
 def top_runbook(hits: List[Hit]) -> str:
     """Title of the runbook that owns the best-scoring chunk, or '' when nothing matched."""
     return hits[0].chunk.runbook if hits else ""
+
+
+def runbook_plan(hits: List[Hit]) -> Optional[dict]:
+    """Title and first listed mitigation of the best-matching runbook, or None.
+
+    Used by mock reasoning so its answer agrees with the runbook that was cited.
+    """
+    if not hits:
+        return None
+    runbook_dir = os.environ.get("RUNBOOK_DIR", str(DEFAULT_RUNBOOK_DIR))
+    title = hits[0].chunk.runbook
+    for chunk in _index_for(runbook_dir).chunks:
+        if chunk.runbook == title and chunk.section.lower() == "mitigation":
+            for line in chunk.body.splitlines():
+                if line.startswith("- "):
+                    return {"title": title, "action": line[2:].strip(), "score": hits[0].score}
+    return None

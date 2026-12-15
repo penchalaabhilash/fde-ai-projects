@@ -1,6 +1,6 @@
 import pytest
 
-from app.core.retrieval import Index, MIN_SCORE, load_chunks, retrieve, tokenize, top_runbook
+from app.core.retrieval import Index, MIN_SCORE, load_chunks, retrieve, runbook_plan, tokenize, top_runbook
 from tests.conftest import DATA_DIR
 
 RUNBOOK_DIR = DATA_DIR.parent / "runbooks"
@@ -64,3 +64,15 @@ def test_runbook_dir_env_override(monkeypatch, tmp_path):
 
 def test_empty_runbook_dir_is_safe(tmp_path):
     assert Index(load_chunks(tmp_path)).search("anything") == []
+
+
+def test_runbook_plan_returns_title_and_first_mitigation():
+    hits = retrieve("container OOMKilled CrashLoopBackOff out of memory heap")
+    plan = runbook_plan(hits)
+    assert plan["title"] == "Pod crash loop from out-of-memory kills"
+    assert plan["action"].startswith("Restart pod")
+    assert plan["score"] == hits[0].score
+
+
+def test_runbook_plan_is_none_without_hits():
+    assert runbook_plan([]) is None

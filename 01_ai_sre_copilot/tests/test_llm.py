@@ -93,3 +93,33 @@ def test_live_mode_clamps_out_of_range_confidence(monkeypatch):
     assert synthesize_root_cause("svc", {}, [])["confidence"] == 100
     _install_fake_openai(monkeypatch, {"root_cause": "x", "confidence": -10, "recommended_action": "y"})
     assert synthesize_root_cause("svc", {}, [])["confidence"] == 0
+
+
+PLAN = {"title": "Bad deploy regression", "action": "Roll back the deployment.", "score": 9.6}
+
+
+def test_mock_follows_runbook_plan_when_pool_rule_does_not_apply():
+    result = _mock_reasoning({"timeout_rate_increased": True}, PLAN)
+    assert result["root_cause"] == "Bad deploy regression"
+    assert result["recommended_action"] == "Roll back the deployment."
+    assert result["confidence"] == 59  # 50 + int(9.6)
+
+
+def test_mock_runbook_confidence_is_capped_at_80():
+    assert _mock_reasoning({}, {**PLAN, "score": 99})["confidence"] == 80
+
+
+def test_mock_pool_rule_wins_over_runbook_plan():
+    signals = {"timeout_rate_increased": True, "connections_at_threshold": True, "latency_multiplier": 4.21, "similar_incident": "x"}
+    assert _mock_reasoning(signals, PLAN)["root_cause"] == "DB connection pool exhaustion"
+
+
+def test_mock_without_plan_keeps_generic_fallbacks():
+    assert "Upstream" in _mock_reasoning({"timeout_rate_increased": True}, None)["root_cause"]
+    assert "Insufficient" in _mock_reasoning({}, None)["root_cause"]
+
+
+def test_synthesize_passes_plan_to_mock():
+    result = synthesize_root_cause("svc", {}, [], runbook_plan=PLAN)
+    assert result["mode"] == "mock"
+    assert result["root_cause"] == "Bad deploy regression"
